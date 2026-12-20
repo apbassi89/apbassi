@@ -94,23 +94,24 @@ const preview = image && (await getImage({ src: image, width: 600, height: 600, 
 
 <style is:global>
   :root {
-    --bg: #fbf9f5;
-    --text: #24211e;
-    --muted: #857c72;
-    --rule: #e7e1d8;
-    --accent: #b4532a;
-    --tile: #efeae2;
+    /* Stone and tobacco, taken from the music block on the homepage. */
+    --bg: #fbf6ee;
+    --text: #1f1f1c;
+    --muted: #6e6356;
+    --rule: #ecdcc6;
+    --accent: #82592f;
+    --tile: #f3e8d8;
     --serif: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;
     --sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #1a1816;
-      --text: #ebe5dc;
-      --muted: #9a9187;
-      --rule: #34302b;
-      --accent: #e48a5c;
-      --tile: #2a2724;
+      --bg: #1a1714;
+      --text: #ece5da;
+      --muted: #a09484;
+      --rule: #352f28;
+      --accent: #d0a878;
+      --tile: #2a251f;
     }
   }
   @media (prefers-reduced-motion: no-preference) {
