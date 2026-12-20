@@ -5,9 +5,10 @@ Pushing to `main` builds and publishes it through `.github/workflows/deploy.yml`
 
 ## Writing a music journal post
 
-- Create `src/content/posts/YYYY-MM-DD-slug.md`. The slug is lowercase words joined by
-  hyphens, e.g. `2027-03-20-favorite-albums-winter-2027.md`. The post is served at
-  `/music/YYYY/MM/slug/`.
+- Create `src/content/posts/YYYY-MM-DD-slug.md`. The slug is the title in lowercase words
+  joined by hyphens, so the URL matches the title: "Top Albums: Winter 2027" is
+  `2027-03-20-top-albums-winter-2027.md`, "Top Artists: 2026—2027" is
+  `2027-05-13-top-artists-2026-2027.md`. The post is served at `/music/YYYY/MM/slug/`.
 - Front matter:
   ```yaml
   ---
