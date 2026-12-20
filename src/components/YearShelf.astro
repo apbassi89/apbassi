@@ -1,0 +1,119 @@
+---
+import { Image } from 'astro:assets';
+import { postPath, postsByYear, postYear, coverLabel, coverTransition, type Post } from '../posts';
+
+interface Props {
+  post: Post;
+}
+const { post } = Astro.props;
+const year = postYear(post);
+const siblings = (await postsByYear()).find(([y]) => y === year)?.[1] ?? [post];
+---
+{/* The year's row from the homepage, shrunk: where this post sits among its neighbors. */}
+<ol class="shelf" aria-label={`Posts from ${year}`}>
+  {siblings.map((p) => {
+    const current = p.id === post.id;
+    return (
+      <li>
+        <a
+          href={postPath(p)}
+          title={coverLabel(p)}
+          aria-label={coverLabel(p)}
+          aria-current={current ? 'page' : undefined}
+        >
+          {p.data.cover ? (
+            <Image
+              src={p.data.cover}
+              alt=""
+              width={72}
+              height={72}
+              fit="cover"
+              data-vt={current ? undefined : coverTransition(p)}
+            />
+          ) : (
+            <span class="blank" />
+          )}
+        </a>
+      </li>
+    );
+  })}
+</ol>
+
+<script>
+  // On a narrow phone a full year can run past the edge: keep the post you're reading in view.
+  const shelf = document.querySelector<HTMLElement>('.shelf');
+  const current = shelf?.querySelector<HTMLElement>('[aria-current]');
+  if (shelf && current && shelf.scrollWidth > shelf.clientWidth) {
+    const overflow = current.getBoundingClientRect().right - shelf.getBoundingClientRect().right;
+    if (overflow > 0) shelf.scrollLeft += overflow + 4;
+  }
+</script>
+
+<style>
+  /* Room around the covers for the ring and the dot, which the sideways scroll would otherwise clip. */
+  .shelf {
+    --thumb: 1.75rem;
+    display: flex;
+    gap: 0.4rem;
+    list-style: none;
+    margin: -0.2rem -0.2rem -0.8rem;
+    min-width: 0;
+    overflow-x: auto;
+    padding: 0.2rem 0.2rem 0.8rem;
+    scrollbar-width: none;
+  }
+  .shelf::-webkit-scrollbar {
+    display: none;
+  }
+  @media (max-width: 30rem) {
+    .shelf {
+      --thumb: 1.45rem;
+      gap: 0.3rem;
+    }
+  }
+  li {
+    flex: none;
+  }
+  a {
+    border-radius: 0.2rem;
+    display: block;
+    height: var(--thumb);
+    position: relative;
+    width: var(--thumb);
+  }
+  img,
+  .blank {
+    background: var(--tile);
+    border-radius: 0.2rem;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent);
+    display: block;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.55;
+    transition: opacity 0.15s, transform 0.15s;
+    width: 100%;
+  }
+  a:hover img,
+  a:hover .blank,
+  a:focus-visible img {
+    opacity: 1;
+    transform: translateY(-1px);
+  }
+  /* The post you're reading: full strength, with the accent dot the homepage timeline uses. */
+  a[aria-current] img,
+  a[aria-current] .blank {
+    box-shadow: 0 0 0 1.5px var(--accent);
+    opacity: 1;
+  }
+  a[aria-current]::after {
+    background: var(--accent);
+    border-radius: 50%;
+    bottom: -0.5rem;
+    content: '';
+    height: 0.3rem;
+    left: 50%;
+    position: absolute;
+    translate: -50% 0;
+    width: 0.3rem;
+  }
+</style>

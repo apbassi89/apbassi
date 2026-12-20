@@ -1,0 +1,17 @@
+{
+  "name": "apbassi",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "scrobbles": "node scripts/scrobbles.mjs",
+    "build": "node scripts/scrobbles.mjs && astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "astro": "^7.5.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

@@ -1,3 +1,23 @@
+---
+// The music journal tile shows how many tracks I played each month, from Last.fm.
+// scripts/scrobbles.mjs refreshes the numbers before each build; the deploy workflow
+// rebuilds the site every night. Sample numbers only ever show in local previews.
+import scrobbles from '../data/scrobbles.json';
+
+const months = scrobbles.months.map((m, i, all) => {
+  const date = new Date(`${m.month}-01T00:00:00Z`);
+  return {
+    ...m,
+    name: date.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }),
+    short: date.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }),
+    current: i === all.length - 1,
+  };
+});
+const showPlays = months.length > 0 && (!('sample' in scrobbles) || import.meta.env.DEV);
+const most = Math.max(1, ...months.map((m) => m.plays));
+const total = months.reduce((sum, m) => sum + m.plays, 0);
+const fmt = (n: number) => n.toLocaleString('en-US');
+---
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -17,7 +37,7 @@
     <meta property="og:image" content="https://apbassi.com/img/2025-headshot.jpg">
     <meta property="og:image:alt" content="Portrait of Alessandro Bassi">
     <meta name="twitter:card" content="summary">
-    <style>
+    <style is:global>
         :root {
             --bg: #f3f2ef;
             --tile: #ffffff;
@@ -201,6 +221,16 @@
         .journal .label:first-of-type { margin: 0; }
 
         .journal .read { align-self: flex-start; margin-top: 24px; font-weight: 600; font-size: 0.95rem; }
+
+        /* Tracks played each month: twelve quiet bars; the current month is lighter since it's still filling up. */
+        .plays { position: relative; z-index: 1; display: block; margin-top: 28px; }
+        .plays-head { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 0.8rem; margin-bottom: 10px; }
+        .plays-readout { color: var(--ink); font-variant-numeric: tabular-nums; }
+        .bars { display: flex; align-items: flex-end; gap: 7px; height: 44px; }
+        .bar { flex: 1; height: var(--h); background: #b08a5e; border-radius: 2px 2px 0 0; transition: background 0.15s, opacity 0.15s; }
+        .bar.current { opacity: 0.4; }
+        .bar:hover { background: var(--ink); opacity: 1; }
+        .plays-axis { display: flex; justify-content: space-between; margin-top: 6px; border-top: 1px solid #e3d3bd; padding-top: 5px; color: var(--muted); font-size: 0.72rem; }
         .journal .read::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 
         /*
@@ -421,7 +451,23 @@
                     <li><a href="https://www.last.fm/music/Mild+High+Club/Going+Going+Gone" target="_blank" rel="noopener" data-fg="#8a63c9"><img src="/img/albums/mild-high-club.jpg" alt=""><span><span class="t">Going Going Gone</span><span class="a">Mild High Club</span></span></a></li>
                 </ol>
             </div>
-            <a class="read" href="https://music.apbassi.com">Read the journal &rarr;</a>
+            {showPlays && (
+                <a class="plays" href={`https://www.last.fm/user/${scrobbles.user}`} target="_blank" rel="noopener"
+                   aria-label={`${fmt(total)} tracks played in the last 12 months, on Last.fm`}>
+                    <span class="plays-head">
+                        <span>Tracks played each month</span>
+                        <span class="plays-readout" data-default={`${fmt(total)} in the last year`}>{fmt(total)} in the last year</span>
+                    </span>
+                    <span class="bars">
+                        {months.map((m) => (
+                            <span class:list={['bar', { current: m.current }]} style={`--h: ${Math.max(3, (m.plays / most) * 100).toFixed(1)}%`}
+                                  data-readout={`${m.name} · ${fmt(m.plays)}${m.current ? ' so far' : ''}`}></span>
+                        ))}
+                    </span>
+                    <span class="plays-axis" aria-hidden="true"><span>{months[0].short}</span><span>{months.at(-1)!.short}</span></span>
+                </a>
+            )}
+            <a class="read" href="/music/">Read the journal &rarr;</a>
         </section>
 
         <a class="tile social" style="grid-area: ig" href="https://www.instagram.com/apbassi.photos/" target="_blank" rel="noopener">
@@ -457,7 +503,7 @@
 
     </main>
 
-    <script>
+    <script is:inline>
         // Favourite records: hovering or focusing a row puts that album on the big sleeve.
         (() => {
             const player = document.querySelector('.player');
@@ -478,6 +524,16 @@
             rows.forEach((r, i) => {
                 r.addEventListener('mouseenter', () => show(i));
                 r.addEventListener('focus', () => show(i));
+            });
+        })();
+
+        // Tracks played each month: hovering a bar shows its month and count.
+        (() => {
+            const readout = document.querySelector('.plays-readout');
+            if (!readout) return;
+            document.querySelectorAll('.bar').forEach((bar) => {
+                bar.addEventListener('mouseenter', () => { readout.textContent = bar.dataset.readout; });
+                bar.addEventListener('mouseleave', () => { readout.textContent = readout.dataset.default; });
             });
         })();
 

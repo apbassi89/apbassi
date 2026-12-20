@@ -1,0 +1,23 @@
+---
+import Base from '../../../../layouts/Base.astro';
+import PostView from '../../../../components/PostView.astro';
+import YearShelf from '../../../../components/YearShelf.astro';
+import { allPosts, postPath, postYear, postDescription, type Post } from '../../../../posts';
+
+export async function getStaticPaths() {
+  const posts = await allPosts();
+  return posts.map((post) => {
+    const [, , year, month, slug] = postPath(post).split('/');  // /music/YYYY/MM/slug/
+    return { params: { year, month, slug }, props: { post } };
+  });
+}
+
+interface Props {
+  post: Post;
+}
+const { post } = Astro.props;
+---
+<Base title={post.data.title} description={postDescription(post)} image={post.data.cover} year={postYear(post)}>
+  <YearShelf slot="shelf" post={post} />
+  <PostView post={post} />
+</Base>

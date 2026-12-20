@@ -1,0 +1,163 @@
+---
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import { allPosts, postPath, shortTitle, formatDate, coverTransition, type Post } from '../posts';
+
+interface Props {
+  post: Post;
+}
+const { post } = Astro.props;
+const posts = await allPosts();
+const i = posts.findIndex((p) => p.id === post.id);
+const newer = posts[i - 1];
+const older = posts[i + 1];
+const { Content } = await render(post);
+const neighbors = [
+  { post: older, rel: 'prev', label: '← Older', cls: 'older' },
+  { post: newer, rel: 'next', label: 'Newer →', cls: 'newer' },
+];
+---
+<article>
+  <header class:list={['post-head', { 'no-cover': !post.data.cover }]}>
+    {post.data.cover && (
+      <Image class="cover" src={post.data.cover} alt="" widths={[240, 480, 720]} sizes="(min-width: 40rem) 13rem, 7rem" data-vt={coverTransition(post)} />
+    )}
+    <div>
+      <h1>{shortTitle(post)}</h1>
+      <time class="meta" datetime={post.data.date.toISOString().slice(0, 10)}>{formatDate(post.data.date)}</time>
+    </div>
+  </header>
+  <div class="body">
+    <Content />
+  </div>
+</article>
+
+<nav class="pager" aria-label="More posts">
+  {neighbors.map(({ post: p, rel, label, cls }) =>
+    p ? (
+      <a href={postPath(p)} rel={rel} class={cls}>
+        {p.data.cover && <Image class="thumb" src={p.data.cover} alt="" width={96} height={96} fit="cover" />}
+        <span>
+          <span class="meta">{label}</span>
+          <span class="title">{p.data.title}</span>
+        </span>
+      </a>
+    ) : (
+      <span />
+    ),
+  )}
+</nav>
+<script>
+  // Left/right arrow keys move to the older/newer post.
+  document.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if ((e.target as HTMLElement).closest('input, select, textarea, [contenteditable]')) return;
+    const selector = { ArrowLeft: '.pager .older', ArrowRight: '.pager .newer' }[e.key];
+    const link = selector && document.querySelector<HTMLAnchorElement>(selector);
+    if (link) location.href = link.href;
+  });
+</script>
+
+<style>
+  .post-head {
+    align-items: end;
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    margin-bottom: 2.5rem;
+  }
+  .post-head.no-cover {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (min-width: 40rem) {
+    .post-head {
+      gap: 1.75rem;
+      grid-template-columns: 13rem minmax(0, 1fr);
+    }
+  }
+  .cover {
+    aspect-ratio: 1;
+    border-radius: 0.35rem;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px -8px rgb(0 0 0 / 0.25);
+    display: block;
+    height: auto;
+    object-fit: cover;
+    width: 100%;
+  }
+  h1 {
+    font-size: clamp(1.45rem, 5vw, 2.3rem);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.12;
+    margin: 0 0 0.5rem;
+    text-wrap: balance;
+  }
+  .body :global(strong) {
+    font-weight: 650;
+  }
+  .body :global(p) {
+    margin: 0 0 1.25rem;
+  }
+  .body :global(a) {
+    text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  .body :global(img) {
+    border-radius: 0.35rem;
+    display: block;
+    margin: 0.5rem auto;
+  }
+  .body :global(hr) {
+    border: 0;
+    border-top: 1px solid var(--rule);
+    margin: 2rem 0;
+  }
+  .body :global(ol),
+  .body :global(ul) {
+    padding-left: 1.6rem;
+  }
+
+  /* Older / newer */
+  .pager {
+    border-top: 1px solid var(--rule);
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: 1fr 1fr;
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+  }
+  .pager a {
+    align-items: center;
+    display: flex;
+    gap: 0.75rem;
+    line-height: 1.3;
+    text-decoration: none;
+  }
+  .pager a > span {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+  .pager .newer {
+    flex-direction: row-reverse;
+    text-align: right;
+  }
+  .thumb {
+    border-radius: 0.25rem;
+    flex: none;
+    height: 3rem;
+    object-fit: cover;
+    width: 3rem;
+  }
+  .pager .title {
+    font-size: 0.98rem;
+  }
+  .pager a:hover .title {
+    color: var(--accent);
+  }
+  @media (max-width: 30rem) {
+    .thumb {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,211 @@
+---
+import { getImage } from 'astro:assets';
+
+interface Props {
+  title?: string;
+  /** For search results and link previews; the homepage's is the default. */
+  description?: string;
+  /** The picture link previews show, such as a post's cover. */
+  image?: ImageMetadata;
+  /** Shown after the site name in the header, linking to that year on the homepage. */
+  year?: number;
+  /** The homepage has its own masthead, so it leaves out the header bar. */
+  header?: boolean;
+  /** Wider column for the homepage's cover grid. */
+  wide?: boolean;
+}
+const {
+  title,
+  description = 'My favorite albums each season and most-played artists each year, since 2009. A way to be mindful of what I’ve been playing and track how my habits change.',
+  image,
+  year,
+  header = true,
+  wide = false,
+} = Astro.props;
+const siteTitle = 'Music Journal';
+const pageTitle = title ? `${title} · ${siteTitle}` : `${siteTitle} · Alessandro Bassi`;
+const url = new URL(Astro.url.pathname, Astro.site);
+const preview = image && (await getImage({ src: image, width: 600, height: 600, fit: 'cover', format: 'jpeg' }));
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/music/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/music/apple-touch-icon.png" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    <meta property="og:type" content={title ? 'article' : 'website'} />
+    <meta property="og:site_name" content={siteTitle} />
+    <meta property="og:title" content={title ?? pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    {preview && (
+      <>
+        <meta property="og:image" content={new URL(preview.src, Astro.site)} />
+        <meta property="og:image:width" content="600" />
+        <meta property="og:image:height" content="600" />
+      </>
+    )}
+    <meta name="twitter:card" content="summary" />
+    <script is:inline>
+      // Moving between pages carries a cover from where it was to where it lands:
+      // a homepage cover grows into the post's cover, and a cover in the year strip
+      // swaps places with the one you were reading. Only covers on screen take part,
+      // so nothing flies in from off the page; everything else just fades.
+      function nameCovers() {
+        for (const el of document.querySelectorAll('[data-vt]')) {
+          const r = el.getBoundingClientRect();
+          const seen = r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+          el.style.viewTransitionName = seen ? el.dataset.vt : '';
+        }
+      }
+      addEventListener('pageswap', (e) => e.viewTransition && nameCovers());
+      addEventListener('pagereveal', (e) => e.viewTransition && nameCovers());
+    </script>
+  </head>
+  <body>
+    <div class:list={['page', { wide }]}>
+      {header && (
+        <header class="site">
+          <nav aria-label="Breadcrumb">
+            <a href="/" class="owner">Alessandro Bassi</a>
+            <span class="sep" aria-hidden="true">/</span>
+            <a href="/music/" class="home">{siteTitle}</a>
+            {year && (
+              <>
+                <span class="sep" aria-hidden="true">/</span>
+                <a href={`/music/#y${year}`}>{year}</a>
+              </>
+            )}
+          </nav>
+          <slot name="shelf" />
+        </header>
+      )}
+      <main>
+        <slot />
+      </main>
+    </div>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    --bg: #fbf9f5;
+    --text: #24211e;
+    --muted: #857c72;
+    --rule: #e7e1d8;
+    --accent: #b4532a;
+    --tile: #efeae2;
+    --serif: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;
+    --sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1816;
+      --text: #ebe5dc;
+      --muted: #9a9187;
+      --rule: #34302b;
+      --accent: #e48a5c;
+      --tile: #2a2724;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+      navigation: auto;
+    }
+  }
+  ::view-transition-group(*) {
+    animation-duration: 0.4s;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  html {
+    background: var(--bg);
+    color: var(--text);
+    font: 1.075rem/1.65 var(--serif);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+  }
+  a {
+    color: inherit;
+    text-decoration-color: var(--rule);
+    text-underline-offset: 0.2em;
+    transition: color 0.15s, text-decoration-color 0.15s;
+  }
+  a:hover {
+    text-decoration-color: var(--accent);
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+  /* Small print: dates, labels, counts. */
+  .meta {
+    color: var(--muted);
+    font: 0.82rem/1.4 var(--sans);
+  }
+</style>
+
+<style>
+  .page {
+    margin: 0 auto;
+    max-width: 40rem;
+    padding: 1.75rem 1.25rem 5rem;
+  }
+  .page.wide {
+    max-width: 58rem;
+  }
+  /* A thin bar that stays at the top while you read, like the homepage's timeline. */
+  header.site {
+    align-items: center;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+    gap: 0.75rem;
+    justify-content: space-between;
+    margin: -1.75rem -1.25rem 2.5rem;
+    padding: 0.85rem 1.25rem 0.95rem;
+    position: sticky;
+    top: 0;
+    view-transition-name: site-bar;
+    z-index: 1;
+  }
+  header.site nav {
+    color: var(--muted);
+    white-space: nowrap;
+    font: 0.92rem/1.4 var(--sans);
+  }
+  header.site a {
+    text-decoration: none;
+  }
+  header.site a:hover {
+    color: var(--accent);
+  }
+  .home {
+    color: var(--text);
+    font-weight: 600;
+  }
+  /* Phones need the room for the year's covers. */
+  @media (max-width: 30rem) {
+    .owner,
+    .owner + .sep {
+      display: none;
+    }
+  }
+  .sep {
+    margin: 0 0.45em;
+    opacity: 0.6;
+  }
+</style>
