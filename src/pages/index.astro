@@ -1,10 +1,16 @@
 ---
-// The music journal tile shows how many tracks I played each month, from Last.fm.
-// scripts/scrobbles.mjs refreshes the numbers before each build; the deploy workflow
-// rebuilds the site every night. Sample numbers only ever show in local previews.
-import scrobbles from '../data/scrobbles.json';
+// The music journal tile shows five albums and how long I listened each month, from Last.fm.
+// scripts/lastfm.mjs refreshes both before each build; the deploy workflow rebuilds the site
+// every night. Sample listening numbers only ever show in local previews.
+import albums from '../data/albums.json';
+import listening from '../data/listening.json';
 
-const months = scrobbles.months.map((m, i, all) => {
+const picks = albums.picks;
+const live = !('sample' in albums);
+const pickLabel = (p: (typeof picks)[number]) =>
+  live ? `Top album, ${p.range}${'plays' in p ? ` · ${p.plays} plays` : ''}` : undefined;
+
+const months = listening.months.map((m, i, all) => {
   const date = new Date(`${m.month}-01T00:00:00Z`);
   return {
     ...m,
@@ -13,10 +19,29 @@ const months = scrobbles.months.map((m, i, all) => {
     current: i === all.length - 1,
   };
 });
-const showPlays = months.length > 0 && (!('sample' in scrobbles) || import.meta.env.DEV);
-const most = Math.max(1, ...months.map((m) => m.plays));
-const total = months.reduce((sum, m) => sum + m.plays, 0);
+const showTrends = months.length > 0 && (!('sample' in listening) || import.meta.env.DEV);
 const fmt = (n: number) => n.toLocaleString('en-US');
+const plural = (n: number, word: string) => `${fmt(n)} ${word}${n === 1 ? '' : 's'}`;
+
+/** Listening time in words: "45 minutes", "31 hours", "9 days, 4 hours". Days start at `dayFrom` hours. */
+function duration(minutes: number, dayFrom = 48) {
+  if (minutes < 60) return plural(Math.round(minutes), 'minute');
+  const hours = Math.round(minutes / 60);
+  if (hours < dayFrom) return plural(hours, 'hour');
+  const days = Math.floor(hours / 24), rest = hours % 24;
+  return rest ? `${plural(days, 'day')}, ${plural(rest, 'hour')}` : plural(days, 'day');
+}
+
+// The y axis: a round top value in hours (or minutes, or days, whichever reads best),
+// with a gridline at the top and halfway.
+const most = Math.max(1, ...months.map((m) => m.minutes));
+const unit = most < 120 ? { size: 1, suffix: 'm' } : most < 100 * 60 ? { size: 60, suffix: 'h' } : { size: 1440, suffix: 'd' };
+const steps = [1, 2, 3, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200, 250, 500];
+const half = steps.find((s) => s * 2 * unit.size >= most) ?? Math.ceil(most / unit.size / 2);
+const axisTop = half * 2 * unit.size;
+const ticks = [half * 2, half].map((v) => `${v}${unit.suffix}`);
+const totalMinutes = months.reduce((sum, m) => sum + m.minutes, 0);
+const totalPlays = months.reduce((sum, m) => sum + m.plays, 0);
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -222,15 +247,22 @@ const fmt = (n: number) => n.toLocaleString('en-US');
 
         .journal .read { align-self: flex-start; margin-top: 24px; font-weight: 600; font-size: 0.95rem; }
 
-        /* Tracks played each month: twelve quiet bars; the current month is lighter since it's still filling up. */
+        /* Listening time each month: twelve quiet bars over two faint gridlines; the current month
+           is lighter since it's still filling up. */
         .plays { position: relative; z-index: 1; display: block; margin-top: 28px; }
-        .plays-head { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 0.8rem; margin-bottom: 10px; }
-        .plays-readout { color: var(--ink); font-variant-numeric: tabular-nums; }
-        .bars { display: flex; align-items: flex-end; gap: 7px; height: 44px; }
+        .plays-head { display: block; margin-bottom: 10px; color: var(--ink); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+        .plays-chart { display: grid; grid-template-columns: 2.2em 1fr; column-gap: 8px; }
+        .plays-ticks { position: relative; color: var(--muted); font-size: 0.68rem; line-height: 1; font-variant-numeric: tabular-nums; }
+        .plays-ticks span { position: absolute; top: 0; right: 0; transform: translateY(-50%); }
+        .plays-ticks span:last-child { top: 50%; }
+        .bars {
+            display: flex; align-items: flex-end; gap: 7px; height: 50px;
+            background: linear-gradient(#e3d3bd, #e3d3bd) 0 0 / 100% 1px no-repeat, linear-gradient(#ecdfcc, #ecdfcc) 0 50% / 100% 1px no-repeat;
+        }
         .bar { flex: 1; height: var(--h); background: #b08a5e; border-radius: 2px 2px 0 0; transition: background 0.15s, opacity 0.15s; }
         .bar.current { opacity: 0.4; }
         .bar:hover { background: var(--ink); opacity: 1; }
-        .plays-axis { display: flex; justify-content: space-between; margin-top: 6px; border-top: 1px solid #e3d3bd; padding-top: 5px; color: var(--muted); font-size: 0.72rem; }
+        .plays-axis { grid-column: 2; display: flex; justify-content: space-between; margin-top: 6px; border-top: 1px solid #e3d3bd; padding-top: 5px; color: var(--muted); font-size: 0.72rem; }
         .journal .read::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 
         /*
@@ -433,38 +465,33 @@ const fmt = (n: number) => n.toLocaleString('en-US');
             <h2>Notes on the records I keep coming back to.</h2>
 
             <div class="records">
-                <a class="player" href="https://www.last.fm/music/Bruno+Pernadas/Those+who+throw+objects+at+the+crocodiles+will+be+asked+to+retrieve+them" target="_blank" rel="noopener" style="--fg: #2b9cc3" aria-label="Current album on Last.fm">
+                <a class="player" href={picks[0].url} target="_blank" rel="noopener" style={`--fg: ${picks[0].color}`}
+                   aria-label={live ? `Top album of the ${picks[0].range} on Last.fm` : 'Album on Last.fm'}>
                     <span class="disc"></span>
                     <span class="covers">
-                        <img src="/img/albums/bruno-pernadas.jpg" alt="" class="on">
-                        <img src="/img/albums/working-for-a-nuclear-free-city.jpg" alt="">
-                        <img src="/img/albums/team-sleep.jpg" alt="">
-                        <img src="/img/albums/broadcast.jpg" alt="">
-                        <img src="/img/albums/mild-high-club.jpg" alt="">
+                        {picks.map((p, i) => <img src={p.image} alt="" class:list={{ on: i === 0 }}>)}
                     </span>
                 </a>
                 <ol class="tracks">
-                    <li><a href="https://www.last.fm/music/Bruno+Pernadas/Those+who+throw+objects+at+the+crocodiles+will+be+asked+to+retrieve+them" target="_blank" rel="noopener" data-fg="#2b9cc3" class="on"><img src="/img/albums/bruno-pernadas.jpg" alt=""><span><span class="t">Those who throw objects at the crocodiles will be asked to retrieve them</span><span class="a">Bruno Pernadas</span></span></a></li>
-                    <li><a href="https://www.last.fm/music/Working+For+A+Nuclear+Free+City/Businessmen+&amp;+Ghosts" target="_blank" rel="noopener" data-fg="#e0245e"><img src="/img/albums/working-for-a-nuclear-free-city.jpg" alt=""><span><span class="t">Businessmen &amp; Ghosts</span><span class="a">Working For A Nuclear Free City</span></span></a></li>
-                    <li><a href="https://www.last.fm/music/Team+Sleep/Team+Sleep" target="_blank" rel="noopener" data-fg="#b8862b"><img src="/img/albums/team-sleep.jpg" alt=""><span><span class="t">Team Sleep</span><span class="a">Team Sleep</span></span></a></li>
-                    <li><a href="https://www.last.fm/music/Broadcast/Tender+Buttons" target="_blank" rel="noopener" data-fg="#e9e4d8"><img src="/img/albums/broadcast.jpg" alt=""><span><span class="t">Tender Buttons</span><span class="a">Broadcast</span></span></a></li>
-                    <li><a href="https://www.last.fm/music/Mild+High+Club/Going+Going+Gone" target="_blank" rel="noopener" data-fg="#8a63c9"><img src="/img/albums/mild-high-club.jpg" alt=""><span><span class="t">Going Going Gone</span><span class="a">Mild High Club</span></span></a></li>
+                    {picks.map((p, i) => (
+                        <li><a href={p.url} target="_blank" rel="noopener" data-fg={p.color} title={pickLabel(p)} class:list={{ on: i === 0 }}><img src={p.image} alt=""><span><span class="t">{p.title}</span><span class="a">{p.artist}</span></span></a></li>
+                    ))}
                 </ol>
             </div>
-            {showPlays && (
-                <a class="plays" href={`https://www.last.fm/user/${scrobbles.user}`} target="_blank" rel="noopener"
-                   aria-label={`${fmt(total)} tracks played in the last 12 months, on Last.fm`}>
-                    <span class="plays-head">
-                        <span>Tracks played each month</span>
-                        <span class="plays-readout" data-default={`${fmt(total)} in the last year`}>{fmt(total)} in the last year</span>
+            {showTrends && (
+                <a class="plays" href={`https://www.last.fm/user/${listening.user}`} target="_blank" rel="noopener"
+                   aria-label={`${duration(totalMinutes)} of listening in the past year, ${fmt(totalPlays)} tracks, on Last.fm`}>
+                    <span class="plays-head plays-readout" data-default={`${duration(totalMinutes)} of listening this past year`}>{duration(totalMinutes)} of listening this past year</span>
+                    <span class="plays-chart">
+                        <span class="plays-ticks" aria-hidden="true">{ticks.map((t) => <span>{t}</span>)}</span>
+                        <span class="bars">
+                            {months.map((m) => (
+                                <span class:list={['bar', { current: m.current }]} style={`--h: ${Math.max(3, (m.minutes / axisTop) * 100).toFixed(1)}%`}
+                                      data-readout={`${m.name} · ${duration(m.minutes, unit.suffix === 'd' ? 48 : Infinity)}${m.current ? ' so far' : ''} · ${fmt(m.plays)} tracks`}></span>
+                            ))}
+                        </span>
+                        <span class="plays-axis" aria-hidden="true"><span>{months[0].short}</span><span>{months.at(-1)!.short}</span></span>
                     </span>
-                    <span class="bars">
-                        {months.map((m) => (
-                            <span class:list={['bar', { current: m.current }]} style={`--h: ${Math.max(3, (m.plays / most) * 100).toFixed(1)}%`}
-                                  data-readout={`${m.name} · ${fmt(m.plays)}${m.current ? ' so far' : ''}`}></span>
-                        ))}
-                    </span>
-                    <span class="plays-axis" aria-hidden="true"><span>{months[0].short}</span><span>{months.at(-1)!.short}</span></span>
                 </a>
             )}
             <a class="read" href="/music/">Read the journal &rarr;</a>
@@ -527,7 +554,7 @@ const fmt = (n: number) => n.toLocaleString('en-US');
             });
         })();
 
-        // Tracks played each month: hovering a bar shows its month and count.
+        // Listening trends: hovering a bar shows its month, listening time and track count.
         (() => {
             const readout = document.querySelector('.plays-readout');
             if (!readout) return;

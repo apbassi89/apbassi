@@ -1,0 +1,48 @@
+{
+  "user": "sandrob57",
+  "sample": true,
+  "note": "Hand-picked albums shown until Last.fm answers. The build replaces this file with real picks when LASTFM_API_KEY is set.",
+  "updated": "2026-12-20T00:00:00.000Z",
+  "picks": [
+    {
+      "range": "past 3 months",
+      "artist": "Bruno Pernadas",
+      "title": "Those who throw objects at the crocodiles will be asked to retrieve them",
+      "url": "https://www.last.fm/music/Bruno+Pernadas/Those+who+throw+objects+at+the+crocodiles+will+be+asked+to+retrieve+them",
+      "image": "/img/albums/bruno-pernadas.jpg",
+      "color": "#2b9cc3"
+    },
+    {
+      "range": "past 6 months",
+      "artist": "Working For A Nuclear Free City",
+      "title": "Businessmen & Ghosts",
+      "url": "https://www.last.fm/music/Working+For+A+Nuclear+Free+City/Businessmen+&+Ghosts",
+      "image": "/img/albums/working-for-a-nuclear-free-city.jpg",
+      "color": "#e0245e"
+    },
+    {
+      "range": "past 18 months",
+      "artist": "Team Sleep",
+      "title": "Team Sleep",
+      "url": "https://www.last.fm/music/Team+Sleep/Team+Sleep",
+      "image": "/img/albums/team-sleep.jpg",
+      "color": "#b8862b"
+    },
+    {
+      "range": "past 4 years",
+      "artist": "Broadcast",
+      "title": "Tender Buttons",
+      "url": "https://www.last.fm/music/Broadcast/Tender+Buttons",
+      "image": "/img/albums/broadcast.jpg",
+      "color": "#e9e4d8"
+    },
+    {
+      "range": "all time",
+      "artist": "Mild High Club",
+      "title": "Going Going Gone",
+      "url": "https://www.last.fm/music/Mild+High+Club/Going+Going+Gone",
+      "image": "/img/albums/mild-high-club.jpg",
+      "color": "#8a63c9"
+    }
+  ]
+}

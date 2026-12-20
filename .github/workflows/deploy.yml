@@ -1,6 +1,6 @@
 # Builds the site with Astro and publishes it to GitHub Pages.
 #
-# Runs on every push to main, every night so the Last.fm chart stays current,
+# Runs on every push to main, every night so the Last.fm albums and chart stay current,
 # and by hand from the Actions tab.
 name: Deploy
 

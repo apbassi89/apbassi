@@ -1,0 +1,68 @@
+{
+  "user": "sandrob57",
+  "sample": true,
+  "note": "Made-up numbers for local previews. The build replaces this file with real listening time when LASTFM_API_KEY is set; the homepage hides the chart while it holds sample data.",
+  "updated": "2026-12-20T00:00:00.000Z",
+  "months": [
+    {
+      "month": "2026-01",
+      "plays": 812,
+      "minutes": 3004
+    },
+    {
+      "month": "2026-02",
+      "plays": 764,
+      "minutes": 2827
+    },
+    {
+      "month": "2026-03",
+      "plays": 903,
+      "minutes": 3341
+    },
+    {
+      "month": "2026-04",
+      "plays": 1120,
+      "minutes": 4144
+    },
+    {
+      "month": "2026-05",
+      "plays": 987,
+      "minutes": 3652
+    },
+    {
+      "month": "2026-06",
+      "plays": 1045,
+      "minutes": 3866
+    },
+    {
+      "month": "2026-07",
+      "plays": 1310,
+      "minutes": 4847
+    },
+    {
+      "month": "2026-08",
+      "plays": 1188,
+      "minutes": 4396
+    },
+    {
+      "month": "2026-09",
+      "plays": 940,
+      "minutes": 3478
+    },
+    {
+      "month": "2026-10",
+      "plays": 1022,
+      "minutes": 3781
+    },
+    {
+      "month": "2026-11",
+      "plays": 1156,
+      "minutes": 4277
+    },
+    {
+      "month": "2026-12",
+      "plays": 604,
+      "minutes": 2235
+    }
+  ]
+}
