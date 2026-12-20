@@ -4,7 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Alessandro Bassi</title>
-    <meta name="description" content="Alessandro Bassi: VP of Engineering at Lojistic, macro photographer of rare succulents and cacti, and keeper of a music journal.">
+    <meta name="description" content="VP of Engineering at Lojistic. I photograph rare succulents and cacti up close and write a music journal.">
+    <meta name="theme-color" content="#f3f2ef">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="canonical" href="https://apbassi.com/">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://apbassi.com/">
+    <meta property="og:title" content="Alessandro Bassi">
+    <meta property="og:description" content="VP of Engineering at Lojistic. I photograph rare succulents and cacti up close and write a music journal.">
+    <meta property="og:image" content="https://apbassi.com/img/2025-headshot.jpg">
+    <meta property="og:image:alt" content="Portrait of Alessandro Bassi">
+    <meta name="twitter:card" content="summary">
     <style>
         :root {
             --bg: #f3f2ef;
@@ -285,6 +297,25 @@
         .social strong { display: block; font-size: 1.15rem; font-weight: 600; letter-spacing: -0.01em; }
         .social span { color: var(--muted); font-size: 0.92rem; }
 
+        /* ---------- timelapse tile: a real bloom that plays on hover ---------- */
+
+        .yt { padding: 22px; border: 0; background: var(--ink); color: #fff; justify-content: space-between; }
+        .yt video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+        .yt::before {                       /* keeps the white text readable over a white flower */
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, rgba(0, 0, 0, 0.38), transparent 28%, transparent 58%, rgba(0, 0, 0, 0.62));
+            z-index: 1;
+        }
+        .yt .arrow { color: rgba(255, 255, 255, 0.85); z-index: 2; top: 20px; right: 22px; }
+        .yt .src, .yt .caption { position: relative; z-index: 2; }
+        .yt .src { display: flex; align-items: center; gap: 7px; font-size: 0.85rem; font-weight: 500; }
+        .yt .src svg { width: 22px; height: 22px; }
+        .yt strong { display: block; font-size: 1.15rem; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 12px; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35); }
+        .yt .scrub { display: block; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.3); overflow: hidden; }
+        .yt .scrub i { display: block; height: 100%; width: var(--progress, 0%); background: #e62117; }
+
         /* ---------- small screens ---------- */
 
         @media (max-width: 720px) {
@@ -310,6 +341,10 @@
             .photo .chip { display: none; }
             .records { grid-template-columns: 1fr; gap: 18px; }
             .player { width: 62%; margin-top: 4px; }
+            .yt { padding: 16px; }
+            .yt .arrow { top: 14px; right: 16px; }
+            .yt strong { font-size: 0.98rem; line-height: 1.15; margin-bottom: 9px; }
+            .yt .src { font-size: 0.78rem; }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -405,10 +440,14 @@
             <span class="chip">Glass &#8599;</span>
         </a>
 
-        <a class="tile social" style="grid-area: yt" href="https://www.youtube.com/@apbassi.photos" target="_blank" rel="noopener">
+        <a class="tile yt" style="grid-area: yt" href="https://www.youtube.com/@apbassi.photos" target="_blank" rel="noopener">
+            <video src="/video/cactus-bloom.mp4" poster="/video/cactus-bloom.jpg" muted playsinline preload="metadata" aria-hidden="true"></video>
             <span class="arrow">&#8599;</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="5" width="21" height="14" rx="4" fill="#e62117"/><path d="M10 9l5.2 3-5.2 3z" fill="#fff"/></svg>
-            <div><strong>Timelapses</strong><span>on YouTube</span></div>
+            <span class="src"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="5" width="21" height="14" rx="4" fill="#e62117"/><path d="M10 9l5.2 3-5.2 3z" fill="#fff"/></svg>YouTube</span>
+            <div class="caption">
+                <strong>Botanical timelapses</strong>
+                <span class="scrub"><i></i></span>
+            </div>
         </a>
 
         <a class="tile photo" style="grid-area: p6" href="https://glass.photo/apbassi/4rrRXIE9EEcEPRDdE9ZjTp" target="_blank" rel="noopener">
@@ -440,6 +479,41 @@
                 r.addEventListener('mouseenter', () => show(i));
                 r.addEventListener('focus', () => show(i));
             });
+        })();
+
+        // Timelapse tile: rest on the open flower; hovering plays the bloom once, from the bud,
+        // and it stops on the open flower again. Touch screens have no hover, so there it
+        // plays each time the tile scrolls into view.
+        (() => {
+            const tile = document.querySelector('.yt');
+            const video = tile.querySelector('video');
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+            let frame;
+            const progress = (p) => tile.style.setProperty('--progress', p + '%');
+            function track() {
+                if (video.duration) progress(video.currentTime / video.duration * 100);
+                frame = requestAnimationFrame(track);
+            }
+            function start() {
+                video.currentTime = 0;
+                video.play().then(() => { cancelAnimationFrame(frame); track(); }).catch(() => {});
+            }
+            function stop() {
+                cancelAnimationFrame(frame);
+                video.pause();
+            }
+            video.addEventListener('ended', () => { cancelAnimationFrame(frame); progress(100); });
+
+            if (matchMedia('(hover: hover)').matches) {
+                const leave = () => { stop(); video.load(); progress(0); };   // load() brings the poster back
+                tile.addEventListener('mouseenter', start);
+                tile.addEventListener('mouseleave', leave);
+                tile.addEventListener('focus', start);
+                tile.addEventListener('blur', leave);
+            } else {
+                new IntersectionObserver(([e]) => e.isIntersecting ? start() : stop(), { threshold: 0.5 }).observe(tile);
+            }
         })();
     </script>
 </body>
