@@ -2,7 +2,7 @@
 //
 // - src/data/albums.json: five albums for the music block, one per time window
 //   (past 3 months, 6 months, 18 months, 4 years, all time). Each window takes its
-//   most-played album that isn't already picked for an earlier window. Covers are
+//   most-played album by an artist not already picked for an earlier window. Covers are
 //   saved to public/img/albums/lastfm/ with a label color for the vinyl.
 // - src/data/listening.json: how long I listened each month over the last 12 months,
 //   worked out from each track's play count and length.
@@ -22,7 +22,7 @@ const LISTENING_FILE = new URL('../src/data/listening.json', import.meta.url);
 const COVERS_DIR = new URL('../public/img/albums/lastfm/', import.meta.url);
 const COVERS_URL = '/img/albums/lastfm/';
 
-/** Earlier windows win ties: an album that tops two windows shows up in the first. */
+/** Earlier windows win ties: an artist who tops two windows shows up in the first. */
 const WINDOWS = [
   { label: 'past 3 months', period: '3month' },
   { label: 'past 6 months', period: '6month' },
@@ -71,7 +71,7 @@ const artistName = (a) => (typeof a === 'string' ? a : a?.name ?? a?.['#text'] ?
 /** The most-played albums in a window, most-played first: [{ artist, title, plays }]. */
 async function topAlbums(win) {
   if (win.period) {
-    const body = await api('user.gettopalbums', { period: win.period, limit: '50' });
+    const body = await api('user.gettopalbums', { period: win.period, limit: '100' });
     return list(body.topalbums?.album).map((a) => ({ artist: artistName(a.artist), title: a.name, plays: Number(a.playcount) }));
   }
   const from = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - win.months, now.getUTCDate());
@@ -140,14 +140,15 @@ async function dressAlbum(pick, index) {
 
 async function albums() {
   const picks = [];
-  const taken = new Set();
+  // One album per artist, so a second album by an artist already picked is skipped too.
+  const takenArtists = new Set();
   for (const win of WINDOWS) {
     const ranked = (await topAlbums(win)).filter((a) => a.title && a.artist);
-    const pick = ranked.find((a) => !taken.has(keyOf(a.artist, a.title)));
-    if (!pick) throw new Error(`nothing new to pick for the ${win.label}`);
-    taken.add(keyOf(pick.artist, pick.title));
+    const pick = ranked.find((a) => !takenArtists.has(a.artist.toLowerCase()));
+    if (!pick) throw new Error(`no new artist to pick for the ${win.label}`);
+    takenArtists.add(pick.artist.toLowerCase());
     const skipped = ranked.indexOf(pick);
-    console.log(`lastfm: ${win.label}: ${pick.artist} – ${pick.title} (${pick.plays} plays${skipped ? `, skipped ${skipped} already picked` : ''})`);
+    console.log(`lastfm: ${win.label}: ${pick.artist} – ${pick.title} (${pick.plays} plays${skipped ? `, skipped ${skipped} by artists already picked` : ''})`);
     picks.push({ range: win.label, ...pick });
   }
   await mkdir(COVERS_DIR, { recursive: true });

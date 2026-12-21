@@ -11,7 +11,7 @@ GitHub Pages by `.github/workflows/deploy.yml` on every push to `main` and every
   and push to `main`, which republishes the site.
 - **Last.fm on the homepage:** `scripts/lastfm.mjs` runs before each build. It picks five albums
   (the top album of the past 3 months, 6 months, 18 months, 4 years and all time, never repeating
-  one) and works out how long I listened each month over the past year from each track's play
+  an artist) and works out how long I listened each month over the past year from each track's play
   count and length. It needs the `LASTFM_API_KEY` repository secret; the nightly build keeps both
   current. The committed `src/data/` files hold my hand-picked albums and sample listening numbers
   for local previews; the live homepage hides the chart until real numbers arrive.
