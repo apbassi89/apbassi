@@ -42,6 +42,23 @@ const axisTop = half * 2 * unit.size;
 const ticks = [half * 2, half].map((v) => `${v}${unit.suffix}`);
 const totalMinutes = months.reduce((sum, m) => sum + m.minutes, 0);
 const totalPlays = months.reduce((sum, m) => sum + m.plays, 0);
+
+// The dandelion on the BassiSoftware tile, after the one on bassisoftware.com: seeds spread
+// evenly over a sphere, seen from the front, bigger toward the top. Seeds of the same size
+// share one path. A few on the right edge are drawn on their own so they can blow away on hover.
+const puff = { x: 150, y: 130, r: 82 };
+const seeds = Array.from({ length: 460 }, (_, i) => {
+  const z = 1 - (i + 0.5) / 460, ring = Math.sqrt(1 - z * z), turn = i * Math.PI * (3 - Math.sqrt(5));
+  const dx = Math.cos(turn) * ring, dy = Math.sin(turn) * ring;
+  return { x: +(puff.x + dx * puff.r).toFixed(1), y: +(puff.y + dy * puff.r).toFixed(1), dx, dy, size: Math.round(2 + 1.3 * (ring - dy)) };
+});
+const loose = seeds.filter((s) => s.dx > 0.72 && s.dy < 0.45).filter((_, i) => i % 6 === 0).slice(0, 8);
+const fixed = seeds.filter((s) => !loose.includes(s));
+const seedPaths = [...new Set(fixed.map((s) => s.size))].map((size) => ({
+  size,
+  d: fixed.filter((s) => s.size === size).map((s) => `M${s.x} ${s.y}h.01`).join(''),
+}));
+const threads = fixed.filter((_, i) => i % 4 === 0).map((s) => `M${puff.x} ${puff.y}L${s.x} ${s.y}`).join('');
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -101,7 +118,7 @@ const totalPlays = months.reduce((sum, m) => sum + m.plays, 0);
             grid-template-areas:
                 "head    intro   intro"
                 "p1      p4      glass"
-                "work    work    p3"
+                "work    work    soft"
                 "journal journal ig"
                 "journal journal p2"
                 "p5      yt      p6";
@@ -232,7 +249,7 @@ const totalPlays = months.reduce((sum, m) => sum + m.plays, 0);
 
         /* ---------- music journal ---------- */
 
-        .journal { background: #f8efe2; border-color: #ecdcc6; }
+        .journal { --muted: #53636a; background: #dfe6e8; border-color: #ccd6d9; }
 
         .journal h2 {
             margin: 14px 0 8px;
@@ -257,12 +274,12 @@ const totalPlays = months.reduce((sum, m) => sum + m.plays, 0);
         .plays-ticks span:last-child { top: 50%; }
         .bars {
             display: flex; align-items: flex-end; gap: 7px; height: 50px;
-            background: linear-gradient(#e3d3bd, #e3d3bd) 0 0 / 100% 1px no-repeat, linear-gradient(#ecdfcc, #ecdfcc) 0 50% / 100% 1px no-repeat;
+            background: linear-gradient(#bccacf, #bccacf) 0 0 / 100% 1px no-repeat, linear-gradient(#cfd9dc, #cfd9dc) 0 50% / 100% 1px no-repeat;
         }
-        .bar { flex: 1; height: var(--h); background: #b08a5e; border-radius: 2px 2px 0 0; transition: background 0.15s, opacity 0.15s; }
+        .bar { flex: 1; height: var(--h); background: #5f7f8c; border-radius: 2px 2px 0 0; transition: background 0.15s, opacity 0.15s; }
         .bar.current { opacity: 0.4; }
         .bar:hover { background: var(--ink); opacity: 1; }
-        .plays-axis { grid-column: 2; display: flex; justify-content: space-between; margin-top: 6px; border-top: 1px solid #e3d3bd; padding-top: 5px; color: var(--muted); font-size: 0.72rem; }
+        .plays-axis { grid-column: 2; display: flex; justify-content: space-between; margin-top: 6px; border-top: 1px solid #bccacf; padding-top: 5px; color: var(--muted); font-size: 0.72rem; }
         .journal .read::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 
         /*
@@ -292,7 +309,7 @@ const totalPlays = months.reduce((sum, m) => sum + m.plays, 0);
             inset: 3%;
             border-radius: 50%;
             background:
-                radial-gradient(circle, #f8efe2 0 2.5%, var(--fg, #b8862b) 2.5% 15%, #1b1a18 15% 16.5%, transparent 16.5%),
+                radial-gradient(circle, #dfe6e8 0 2.5%, var(--fg, #b8862b) 2.5% 15%, #1b1a18 15% 16.5%, transparent 16.5%),
                 repeating-radial-gradient(circle, #1b1a18 0 1.2px, #2b2825 1.2px 2.6px);
             transform: translateX(30%) rotate(var(--turn, 0deg));
             transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.3s;
@@ -359,6 +376,15 @@ const totalPlays = months.reduce((sum, m) => sum + m.plays, 0);
         .social strong { display: block; font-size: 1.15rem; font-weight: 600; letter-spacing: -0.01em; }
         .social span { color: var(--muted); font-size: 0.92rem; }
 
+        /* ---------- BassiSoftware: its dandelion, in its own colors ---------- */
+
+        .soft { background: #f4f0e5; border-color: #e6dfcd; }
+        .soft .label { position: relative; }
+        .soft .puff { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #ff6a00; stroke-linecap: round; }
+        .soft .seed { transform-box: fill-box; transform-origin: center; transition: transform 1.4s cubic-bezier(0.2, 0.6, 0.3, 1), opacity 1.4s ease; transition-delay: var(--wait); }
+        .soft:hover .seed, .soft:focus-visible .seed { transform: translate(var(--dx), var(--dy)) rotate(24deg); opacity: 0; }
+        .soft .wordmark { position: relative; width: 148px; height: auto; margin-left: -1px; fill: none; stroke: #141414; stroke-width: 2.333; stroke-linecap: square; }
+
         /* ---------- timelapse tile: a real bloom that plays on hover ---------- */
 
         .yt { padding: 22px; border: 0; background: var(--ink); color: #fff; justify-content: space-between; }
@@ -391,7 +417,7 @@ const totalPlays = months.reduce((sum, m) => sum + m.plays, 0);
                     "intro   intro"
                     "p4      glass"
                     "work    work"
-                    "p3      ig"
+                    "soft    ig"
                     "journal journal"
                     "journal journal"
                     "p2      yt"
@@ -403,6 +429,8 @@ const totalPlays = months.reduce((sum, m) => sum + m.plays, 0);
             .photo .chip { display: none; }
             .records { grid-template-columns: 1fr; gap: 18px; }
             .player { width: 62%; margin-top: 4px; }
+            .soft .puff { inset: 11% auto auto 18%; width: 88%; height: 88%; overflow: visible; }
+            .soft .wordmark { width: 96px; }
             .yt { padding: 16px; }
             .yt .arrow { top: 14px; right: 16px; }
             .yt strong { font-size: 0.98rem; line-height: 1.15; margin-bottom: 9px; }
@@ -411,6 +439,7 @@ const totalPlays = months.reduce((sum, m) => sum + m.plays, 0);
 
         @media (prefers-reduced-motion: reduce) {
             .tile, .photo img, .player .disc, .player img, .tracks a, .arrow, .chip { transition: none; }
+            .soft .seed { transform: none !important; opacity: 1 !important; }
         }
     </style>
 </head>
@@ -453,9 +482,37 @@ const totalPlays = months.reduce((sum, m) => sum + m.plays, 0);
             </a>
         </section>
 
-        <a class="tile photo" style="grid-area: p3" href="https://www.instagram.com/p/DYK2kiomVof/?img_index=1" target="_blank" rel="noopener">
-            <img src="/img/portfolio-3-300w.jpg" alt="Pale pink cactus flowers with layered petals">
-            <span class="chip">Instagram &#8599;</span>
+        <a class="tile soft" style="grid-area: soft" href="https://bassisoftware.com" target="_blank" rel="noopener">
+            <svg class="puff" viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <path stroke-width="0.6" opacity="0.7" d={threads}/>
+                {seedPaths.map((p) => <path stroke-width={p.size} d={p.d}/>)}
+                {loose.map((s, i) => (
+                    <g class="seed" style={`--dx: ${50 + (i * 37) % 60}px; --dy: ${-20 - (i * 29) % 50}px; --wait: ${(i * 0.07).toFixed(2)}s`}>
+                        <path stroke-width="0.7" d={`M${s.x} ${s.y}L${(s.x - s.dx * 16).toFixed(1)} ${(s.y - s.dy * 16).toFixed(1)}`}/>
+                        <path stroke-width={s.size} d={`M${s.x} ${s.y}h.01`}/>
+                    </g>
+                ))}
+                <path stroke-width="12" d={`M${puff.x} ${puff.y}h.01`}/>
+                <path stroke-width="5" d={`M${puff.x} ${puff.y}C${puff.x + 32} 190 ${puff.x + 62} 240 ${puff.x + 66} 460`}/>
+            </svg>
+            <span class="arrow">&#8599;</span>
+            <p class="label">Software</p>
+            <svg class="wordmark" viewBox="-1.5 -1.5 137.5 17" role="img" aria-label="BassiSoftware">
+                <path d="M0 7H5a3.5 3.5 0 0 0 0-7H0V14H5a3.5 3.5 0 0 0 0-7"/>
+                <path transform="translate(12.3 0)" d="M.5 4H4.5a3 3 0 0 1 3 3V14M7.5 9H2.5a2.5 2.5 0 0 0 0 5H7.5"/>
+                <path transform="translate(23.6 0)" d="M6.5 4H2.5a2.5 2.5 0 0 0 0 5H4.5a2.5 2.5 0 0 1 0 5H0"/>
+                <path transform="translate(34.4 0)" d="M6.5 4H2.5a2.5 2.5 0 0 0 0 5H4.5a2.5 2.5 0 0 1 0 5H0"/>
+                <path transform="translate(45.7 0)" d="M0 4V14"/>
+                <path transform="translate(45.7 0)" stroke="#ff6a00" stroke-width="2.75" stroke-linecap="round" d="M0 0h.01"/>
+                <path transform="translate(50 0)" d="M8 0H3.5a3.5 3.5 0 0 0 0 7H5a3.5 3.5 0 0 1 0 7H0"/>
+                <path transform="translate(62.3 0)" d="M3 4H5a3 3 0 0 1 3 3V11a3 3 0 0 1-3 3H3a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z"/>
+                <path transform="translate(73.1 0)" d="M6 0H5a3 3 0 0 0-3 3V14M0 4H5.5"/>
+                <path transform="translate(82.4 0)" d="M2 0V11a3 3 0 0 0 3 3H6M0 4H5.5"/>
+                <path transform="translate(91.2 0)" d="M0 4V11a3 3 0 0 0 3 3H9a3 3 0 0 0 3-3V4M6 4V14"/>
+                <path transform="translate(107 0)" d="M.5 4H4.5a3 3 0 0 1 3 3V14M7.5 9H2.5a2.5 2.5 0 0 0 0 5H7.5"/>
+                <path transform="translate(118.8 0)" d="M0 14V4M0 7a3 3 0 0 1 3-3H5"/>
+                <path transform="translate(126.6 0)" d="M0 9H8V7a3 3 0 0 0-3-3H3a3 3 0 0 0-3 3V11a3 3 0 0 0 3 3H7.5"/>
+            </svg>
         </a>
 
         <!-- Music journal -->
